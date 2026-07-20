@@ -61,8 +61,9 @@ function computeRow(player) {
     ? playable.reduce((sum, f) => sum + f.predicted_ppm, 0) / playable.length
     : null;
   const totalPoints = playable.reduce((sum, f) => sum + f.predicted_ppm * minutes, 0);
+  const avgPoints = playable.length ? totalPoints / playable.length : null;
 
-  return { fixtures, playable, minutes, avgPpm, totalPoints, games: playable.length };
+  return { fixtures, playable, minutes, avgPpm, avgPoints, totalPoints, games: playable.length };
 }
 
 function getFiltered() {
@@ -86,6 +87,7 @@ function sortRows(rows) {
       else if (sortKey === "pos") { av = positions(a.p).join(","); bv = positions(b.p).join(","); }
       else if (sortKey === "games") { av = a.computed.games; bv = b.computed.games; }
       else if (sortKey === "avg_ppm") { av = a.computed.avgPpm ?? -1; bv = b.computed.avgPpm ?? -1; }
+      else if (sortKey === "avg_points") { av = a.computed.avgPoints ?? -1; bv = b.computed.avgPoints ?? -1; }
       else if (sortKey === "total_points") { av = a.computed.totalPoints; bv = b.computed.totalPoints; }
       if (typeof av === "string") return av.localeCompare(bv) * dir;
       return (av - bv) * dir;
@@ -112,6 +114,7 @@ function render() {
         <td class="num"><input type="number" min="0" max="80" step="1" value="${computed.minutes.toFixed(0)}"
               data-player-id="${p.player_id}" style="width:64px;" /></td>
         <td class="num">${formatNum(computed.avgPpm, 3)}</td>
+        <td class="num">${formatNum(computed.avgPoints, 1)}</td>
         <td class="num">${formatNum(computed.totalPoints, 0)}</td>
       </tr>`;
     })
