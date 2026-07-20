@@ -46,12 +46,19 @@ tryline.com.au and a regression-based points projection engine.
   defense-by-position breakdown and from a player's "primary position" for
   projections, rather than guessed at. In testing this excluded well under 1%
   of scraped player-rounds.
-- **Projection model**: a simple 3-feature OLS linear regression (R² ≈ 0.26
-  on 2026 data so far) — single-game fantasy scoring is inherently noisy, so
-  treat projections as a rough ranking signal, not a precise forecast.
-  `avg5` and the opponent-conceded rate are held constant across the whole
-  projected round range at their current values (no recursive simulation of
-  future form).
+- **Projection model**: a 3-feature ridge regression (own season PPM, avg5,
+  opponent PPM conceded vs granular position) — R² ≈ 0.22 on 2026 data so
+  far. Plain OLS put ~3.6x more weight on the opponent-conceded term than on
+  a player's own scoring rate (0.876 vs 0.241), which overweighted a signal
+  estimated from a single season of fairly small per-team/position samples.
+  A hand-tuned ridge penalty (`RIDGE_OPP_PENALTY = 120` in
+  `build_projections.py`) shrinks the opponent-conceded coefficient so a
+  player's own PPM dominates again (0.426 vs 0.334), at a cost of ~0.036 R².
+  Single-game fantasy scoring is inherently noisy regardless, so treat
+  projections as a rough ranking signal, not a precise forecast. `avg5` and
+  the opponent-conceded rate are held constant across the whole projected
+  round range at their current values (no recursive simulation of future
+  form).
 
 ## Regenerating data
 

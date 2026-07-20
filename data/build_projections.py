@@ -110,7 +110,19 @@ def main():
 
     X = np.array(X_rows)
     y = np.array(y_rows)
-    coeffs, *_ = np.linalg.lstsq(X, y, rcond=None)
+
+    # Plain OLS puts ~3.6x more weight on opponent-conceded-rate than on the
+    # player's own scoring rate (0.876 vs 0.241), which overweights a signal
+    # estimated from a single season of fairly small per-team/position
+    # samples (defense_by_position.json) relative to a player's own scoring
+    # history. A ridge penalty on just the opponent-conceded coefficient
+    # (RIDGE_OPP_PENALTY, tuned by hand against the 2026 data so far) shrinks
+    # it back down and lets the player's own PPM dominate instead, trading a
+    # modest amount of R^2 for a more sensible feature balance. Intercept and
+    # own_ppm are left unpenalized.
+    RIDGE_OPP_PENALTY = 120.0
+    penalty = np.diag([0.0, 0.0, 0.0, RIDGE_OPP_PENALTY])
+    coeffs = np.linalg.solve(X.T @ X + penalty, X.T @ y)
     intercept, b_own, b_avg5, b_opp = coeffs
 
     y_pred = X @ coeffs
@@ -118,7 +130,7 @@ def main():
     ss_tot = np.sum((y - y.mean()) ** 2)
     r_squared = 1 - ss_res / ss_tot
 
-    print(f"Trained on {len(y)} player-rounds. R^2 = {r_squared:.3f}")
+    print(f"Trained on {len(y)} player-rounds. R^2 = {r_squared:.3f} (ridge penalty on opp_conceded = {RIDGE_OPP_PENALTY})")
     print(f"  intercept={intercept:.4f} own_ppm={b_own:.4f} avg5={b_avg5:.4f} opp_conceded={b_opp:.4f}")
 
     # --- Project remaining rounds ---
