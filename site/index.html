@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NRL SuperCoach Stats</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="site-header">
+  <div class="brand">SuperCoach<span>Stats</span></div>
+  <nav class="site-nav">
+    <a href="index.html" class="active">Player Browser</a>
+    <a href="compare.html">Compare</a>
+  </nav>
+</header>
+
+<main>
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search player or team..." />
+    <select id="position-filter">
+      <option value="">All positions</option>
+    </select>
+    <select id="metric-select">
+      <option value="avg">Season Avg (SuperCoach)</option>
+      <option value="avg3">Avg (last 3)</option>
+      <option value="avg5">Avg (last 5)</option>
+      <option value="avg_base_power">Avg Base Power</option>
+      <option value="avg_base_power_last3">Avg Base Power (last 3)</option>
+      <option value="avg_attacking_stats">Avg Attacking Stats</option>
+      <option value="avg_attacking_stats_last3">Avg Attacking Stats (last 3)</option>
+    </select>
+  </div>
+  <div class="status-line" id="status-line">Loading player data...</div>
+  <div class="table-wrap">
+    <table id="players-table">
+      <thead>
+        <tr>
+          <th data-key="name">Player</th>
+          <th data-key="team">Team</th>
+          <th data-key="pos">Pos</th>
+          <th data-key="price" class="num">Price</th>
+          <th data-key="price_change" class="num">Δ Price</th>
+          <th data-key="avg" class="num">Avg</th>
+          <th data-key="avg3" class="num">Avg3</th>
+          <th data-key="avg5" class="num">Avg5</th>
+          <th data-key="avg_base_power" class="num">Base Pwr</th>
+          <th data-key="avg_base_power_last3" class="num">Base Pwr L3</th>
+          <th data-key="avg_attacking_stats" class="num">Attack</th>
+          <th data-key="avg_attacking_stats_last3" class="num">Attack L3</th>
+          <th data-key="avg_minutes_played" class="num">Avg Mins</th>
+        </tr>
+      </thead>
+      <tbody id="players-body"></tbody>
+    </table>
+  </div>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/players.js"></script>
+</body>
+</html>

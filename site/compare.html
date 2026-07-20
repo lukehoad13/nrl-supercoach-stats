@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Compare Players — NRL SuperCoach Stats</title>
+<link rel="stylesheet" href="css/style.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="brand">SuperCoach<span>Stats</span></div>
+  <nav class="site-nav">
+    <a href="index.html">Player Browser</a>
+    <a href="compare.html" class="active">Compare</a>
+  </nav>
+</header>
+
+<main>
+  <div class="controls autocomplete">
+    <input type="text" id="player-search" placeholder="Add a player to compare..." autocomplete="off" />
+    <div id="autocomplete-list" class="autocomplete-list" hidden></div>
+  </div>
+  <div id="chips"></div>
+  <div class="status-line" id="status-line">Loading data...</div>
+
+  <div class="controls">
+    <label for="chart-metric" style="color:var(--muted); font-size:13px;">Chart metric:</label>
+    <select id="chart-metric">
+      <option value="points">Points</option>
+      <option value="base_power">Base Power</option>
+      <option value="attacking_stats">Attacking Stats</option>
+      <option value="price">Price</option>
+      <option value="minutes_played">Minutes Played</option>
+    </select>
+  </div>
+  <div class="chart-wrap">
+    <canvas id="trend-chart" height="90"></canvas>
+  </div>
+
+  <div class="table-wrap">
+    <table id="compare-table">
+      <thead>
+        <tr id="compare-head"></tr>
+      </thead>
+      <tbody id="compare-body"></tbody>
+    </table>
+  </div>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/compare.js"></script>
+</body>
+</html>
