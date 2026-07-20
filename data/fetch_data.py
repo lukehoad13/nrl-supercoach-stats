@@ -74,7 +74,10 @@ def rows_for_round(players: list[dict]) -> list[dict]:
             "position_two": p["positions"][1]["position"] if len(p["positions"]) > 1 else None,
         }
         for s in p.get("player_stats", []):
-            rows.append(base | {field: s.get(field) for field in STAT_FIELDS})
+            opp = s.get("opp") or {}
+            row = base | {field: s.get(field) for field in STAT_FIELDS}
+            row["opp_team"] = opp.get("abbrev")
+            rows.append(row)
     return rows
 
 
@@ -151,6 +154,74 @@ def build_dataframe(all_rows: list[dict]) -> pd.DataFrame:
     return df
 
 
+def compute_price_swings(df: pd.DataFrame) -> list[dict]:
+    """Find every confirmed trough->peak (rise) and peak->trough (fall) price
+    cycle per player. A reversal only counts once it's confirmed by a move in
+    the opposite direction — an ongoing rise/fall at the most recent round
+    isn't counted until it turns.
+    """
+    swings = []
+    for player_id, group in df.groupby("player_id"):
+        group = group.sort_values("round")
+        meta = group.iloc[0]
+
+        position_two = meta["position_two"]
+        if pd.isna(position_two):
+            position_two = None
+
+        pts = []  # (round, price), consecutive equal prices collapsed
+        for r, p in zip(group["round"], group["price"]):
+            if pd.isna(p):
+                continue
+            if pts and pts[-1][1] == p:
+                pts[-1] = (r, p)
+            else:
+                pts.append((r, p))
+
+        if len(pts) < 2:
+            continue
+
+        directions = [1 if pts[i][1] > pts[i - 1][1] else -1 for i in range(1, len(pts))]
+
+        extrema_idx = [0]
+        for k in range(1, len(directions)):
+            if directions[k] != directions[k - 1]:
+                extrema_idx.append(k)
+        extrema = [pts[i] for i in extrema_idx]
+
+        if len(extrema) < 2:
+            continue
+
+        first_type = "trough" if directions[0] == 1 else "peak"
+        types = []
+        t = first_type
+        for _ in extrema:
+            types.append(t)
+            t = "peak" if t == "trough" else "trough"
+
+        for i in range(len(extrema) - 1):
+            start_round, start_price = extrema[i]
+            end_round, end_price = extrema[i + 1]
+            is_rise = types[i] == "trough"
+            swings.append({
+                "player_id": player_id,
+                "first_name": meta["first_name"],
+                "last_name": meta["last_name"],
+                "team": meta["team"],
+                "position_one": meta["position_one"],
+                "position_two": position_two,
+                "type": "rise" if is_rise else "fall",
+                "start_round": start_round,
+                "end_round": end_round,
+                "rounds": end_round - start_round,
+                "start_price": start_price,
+                "end_price": end_price,
+                "amount": (end_price - start_price) if is_rise else (start_price - end_price),
+            })
+
+    return swings
+
+
 def main():
     if len(sys.argv) > 1:
         max_round = int(sys.argv[1])
@@ -178,7 +249,14 @@ def main():
     with open(out_dir / "players.json", "w") as f:
         json.dump({"current_round": current_round, "players": players_records}, f)
 
-    print(f"Wrote {len(rounds_records)} round rows and {len(players_records)} players to {out_dir}")
+    swings = compute_price_swings(df)
+    with open(out_dir / "price_swings.json", "w") as f:
+        json.dump({"current_round": current_round, "swings": swings}, f)
+
+    print(
+        f"Wrote {len(rounds_records)} round rows, {len(players_records)} players, "
+        f"{len(swings)} price swings to {out_dir}"
+    )
 
 
 if __name__ == "__main__":

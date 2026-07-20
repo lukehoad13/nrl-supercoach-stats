@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cash Cows — NRL SuperCoach Stats</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="site-header">
+  <div class="brand">SuperCoach<span>Stats</span></div>
+  <nav class="site-nav">
+    <a href="index.html">Player Browser</a>
+    <a href="compare.html">Compare</a>
+    <a href="cashcows.html" class="active">Cash Cows</a>
+    <a href="defense.html">Defense vs Position</a>
+  </nav>
+</header>
+
+<main>
+  <div class="controls">
+    <select id="type-select">
+      <option value="rise">Biggest Rises (trough → peak)</option>
+      <option value="fall">Biggest Falls (peak → trough)</option>
+    </select>
+    <select id="position-filter">
+      <option value="">All positions</option>
+    </select>
+    <input type="text" id="search" placeholder="Search player or team..." />
+  </div>
+  <div class="status-line" id="status-line">Loading price swing data...</div>
+
+  <div class="chart-wrap" id="summary-wrap">
+    <div style="font-weight:700; margin-bottom:10px;" id="summary-title">Average by position</div>
+    <div class="table-wrap">
+      <table id="summary-table">
+        <thead>
+          <tr>
+            <th data-key="pos">Position</th>
+            <th data-key="count" class="num">Cycles</th>
+            <th data-key="avg_amount" class="num">Avg Amount</th>
+            <th data-key="avg_rounds" class="num">Avg Rounds</th>
+            <th data-key="avg_rate" class="num">Avg $ / Round</th>
+          </tr>
+        </thead>
+        <tbody id="summary-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table id="swings-table">
+      <thead>
+        <tr>
+          <th data-key="name">Player</th>
+          <th data-key="team">Team</th>
+          <th data-key="pos">Pos</th>
+          <th data-key="amount" class="num">Amount</th>
+          <th data-key="rounds" class="num">Rounds</th>
+          <th data-key="rate" class="num">$ / Round</th>
+          <th data-key="start_round" class="num">From</th>
+          <th data-key="end_round" class="num">To</th>
+          <th data-key="start_price" class="num">Start Price</th>
+          <th data-key="end_price" class="num">End Price</th>
+        </tr>
+      </thead>
+      <tbody id="swings-body"></tbody>
+    </table>
+  </div>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/cashcows.js"></script>
+</body>
+</html>
