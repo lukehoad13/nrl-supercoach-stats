@@ -63,7 +63,17 @@ function computeRow(player) {
   const totalPoints = playable.reduce((sum, f) => sum + f.predicted_ppm * minutes, 0);
   const avgPoints = playable.length ? totalPoints / playable.length : null;
 
-  return { fixtures, playable, minutes, avgPpm, avgPoints, totalPoints, games: playable.length };
+  const playableOpp = fixtures.filter((f) => !f.bye && f.opp_conceded_ppm != null);
+  const avgPpmOpp = playableOpp.length
+    ? playableOpp.reduce((sum, f) => sum + f.opp_conceded_ppm, 0) / playableOpp.length
+    : null;
+  const totalPointsOpp = playableOpp.reduce((sum, f) => sum + f.opp_conceded_ppm * minutes, 0);
+  const avgPointsOpp = playableOpp.length ? totalPointsOpp / playableOpp.length : null;
+
+  return {
+    fixtures, playable, minutes, avgPpm, avgPoints, totalPoints, games: playable.length,
+    avgPpmOpp, avgPointsOpp, totalPointsOpp,
+  };
 }
 
 function getFiltered() {
@@ -89,6 +99,9 @@ function sortRows(rows) {
       else if (sortKey === "avg_ppm") { av = a.computed.avgPpm ?? -1; bv = b.computed.avgPpm ?? -1; }
       else if (sortKey === "avg_points") { av = a.computed.avgPoints ?? -1; bv = b.computed.avgPoints ?? -1; }
       else if (sortKey === "total_points") { av = a.computed.totalPoints; bv = b.computed.totalPoints; }
+      else if (sortKey === "avg_ppm_opp") { av = a.computed.avgPpmOpp ?? -1; bv = b.computed.avgPpmOpp ?? -1; }
+      else if (sortKey === "avg_points_opp") { av = a.computed.avgPointsOpp ?? -1; bv = b.computed.avgPointsOpp ?? -1; }
+      else if (sortKey === "total_points_opp") { av = a.computed.totalPointsOpp; bv = b.computed.totalPointsOpp; }
       if (typeof av === "string") return av.localeCompare(bv) * dir;
       return (av - bv) * dir;
     });
@@ -116,6 +129,9 @@ function render() {
         <td class="num">${formatNum(computed.avgPpm, 3)}</td>
         <td class="num">${formatNum(computed.avgPoints, 1)}</td>
         <td class="num">${formatNum(computed.totalPoints, 0)}</td>
+        <td class="num">${formatNum(computed.avgPpmOpp, 3)}</td>
+        <td class="num">${formatNum(computed.avgPointsOpp, 1)}</td>
+        <td class="num">${formatNum(computed.totalPointsOpp, 0)}</td>
       </tr>`;
     })
     .join("");

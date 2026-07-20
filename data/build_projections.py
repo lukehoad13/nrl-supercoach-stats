@@ -160,13 +160,19 @@ def main():
             matches = fixtures.get(str(rnd), [])
             match = next((m for m in matches if m["home"] == team or m["away"] == team), None)
             if match is None:
-                fixture_rows.append({"round": rnd, "opponent": None, "bye": True, "predicted_ppm": None})
+                fixture_rows.append({
+                    "round": rnd, "opponent": None, "bye": True,
+                    "predicted_ppm": None, "opp_conceded_ppm": None,
+                })
                 continue
 
             opponent = match["away"] if match["home"] == team else match["home"]
             conceded = opp_conceded(defense_lookup, opponent, gran, player.get("position_one"))
             if conceded is None:
-                fixture_rows.append({"round": rnd, "opponent": opponent, "bye": False, "predicted_ppm": None})
+                fixture_rows.append({
+                    "round": rnd, "opponent": opponent, "bye": False,
+                    "predicted_ppm": None, "opp_conceded_ppm": None,
+                })
                 continue
 
             predicted_ppm = max(0.0, intercept + b_own * own_ppm_full + b_avg5 * avg5_current + b_opp * conceded)
@@ -175,6 +181,7 @@ def main():
                 "opponent": opponent,
                 "bye": False,
                 "predicted_ppm": predicted_ppm,
+                "opp_conceded_ppm": conceded,
             })
 
         projections.append({
