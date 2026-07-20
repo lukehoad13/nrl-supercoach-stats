@@ -1,5 +1,10 @@
+const GRANULAR_POSITIONS = ["LW", "LC", "L2R", "FE", "HLF", "R2R", "RC", "RW", "FB", "PR", "HK", "LK"];
+
 let allPlayers = [];
+let model = null;
+let defenseLookup = new Map(); // `${team}|${position}` -> points_per_min
 let minutesOverride = new Map(); // player_id -> minutes
+let positionOverride = new Map(); // player_id -> granular position code
 let sortKey = "avg_ppm";
 let sortDir = "desc";
 
@@ -16,10 +21,18 @@ init();
 
 async function init() {
   try {
-    const res = await fetch("data/projections.json");
-    if (!res.ok) throw new Error(`Failed to load projections (${res.status})`);
-    const data = await res.json();
+    const [projRes, defenseRes] = await Promise.all([
+      fetch("data/projections.json"),
+      fetch("data/defense_by_position.json"),
+    ]);
+    if (!projRes.ok) throw new Error(`Failed to load projections (${projRes.status})`);
+    if (!defenseRes.ok) throw new Error(`Failed to load defense data (${defenseRes.status})`);
+    const data = await projRes.json();
+    const defenseData = await defenseRes.json();
+
     allPlayers = data.players;
+    model = data.model;
+    defenseData.table.forEach((row) => defenseLookup.set(`${row.team}|${row.position}`, row.points_per_min));
 
     data.rounds_available.forEach((r) => {
       fromRoundSelect.appendChild(new Option(`R${r}`, r));
@@ -30,9 +43,8 @@ async function init() {
 
     populatePositionFilter();
 
-    const m = data.model;
     statusLine.textContent = `${allPlayers.length} players with projections — rounds ${data.rounds_available[0]} to ${data.rounds_available[data.rounds_available.length - 1]}`;
-    modelLine.textContent = `Model: PPM = ${m.intercept.toFixed(3)} + ${m.own_ppm.toFixed(3)}×own_PPM + ${m.avg5.toFixed(4)}×avg5 + ${m.opp_conceded.toFixed(3)}×opponent_PPM_conceded (R²=${m.r_squared.toFixed(3)}, trained on ${m.n_train} player-rounds)`;
+    modelLine.textContent = `Model: PPM = ${model.intercept.toFixed(3)} + ${model.own_ppm.toFixed(3)}×own_PPM + ${model.avg5.toFixed(4)}×avg5 + ${model.opp_conceded.toFixed(3)}×opponent_PPM_conceded (R²=${model.r_squared.toFixed(3)}, trained on ${model.n_train} player-rounds)`;
 
     render();
   } catch (err) {
@@ -52,26 +64,43 @@ function fixturesInRange(player) {
   return player.fixtures.filter((f) => f.round >= from && f.round <= to);
 }
 
+function concededPpm(opponent, position) {
+  if (!opponent || !position) return null;
+  return defenseLookup.has(`${opponent}|${position}`) ? defenseLookup.get(`${opponent}|${position}`) : null;
+}
+
+function predictedPpm(player, conceded) {
+  if (conceded == null) return null;
+  const raw = model.intercept + model.own_ppm * player.own_ppm + model.avg5 * player.avg5_current + model.opp_conceded * conceded;
+  return Math.max(0, raw);
+}
+
 function computeRow(player) {
   const fixtures = fixturesInRange(player);
-  const playable = fixtures.filter((f) => !f.bye && f.predicted_ppm != null);
   const minutes = minutesOverride.get(player.player_id) ?? player.avg_minutes_default;
+  const position = positionOverride.get(player.player_id) ?? player.granular_position;
 
-  const avgPpm = playable.length
-    ? playable.reduce((sum, f) => sum + f.predicted_ppm, 0) / playable.length
-    : null;
-  const totalPoints = playable.reduce((sum, f) => sum + f.predicted_ppm * minutes, 0);
+  // Recompute both the model-driven and opponent-only figures against the
+  // (possibly overridden) position, rather than trusting the pre-baked
+  // per-round values, so a position override applies consistently everywhere.
+  const enriched = fixtures.map((f) => {
+    if (f.bye) return { ...f, conceded: null, ppm: null };
+    const conceded = concededPpm(f.opponent, position);
+    return { ...f, conceded, ppm: predictedPpm(player, conceded) };
+  });
+
+  const playable = enriched.filter((f) => !f.bye && f.ppm != null);
+  const avgPpm = playable.length ? playable.reduce((sum, f) => sum + f.ppm, 0) / playable.length : null;
+  const totalPoints = playable.reduce((sum, f) => sum + f.ppm * minutes, 0);
   const avgPoints = playable.length ? totalPoints / playable.length : null;
 
-  const playableOpp = fixtures.filter((f) => !f.bye && f.opp_conceded_ppm != null);
-  const avgPpmOpp = playableOpp.length
-    ? playableOpp.reduce((sum, f) => sum + f.opp_conceded_ppm, 0) / playableOpp.length
-    : null;
-  const totalPointsOpp = playableOpp.reduce((sum, f) => sum + f.opp_conceded_ppm * minutes, 0);
+  const playableOpp = enriched.filter((f) => !f.bye && f.conceded != null);
+  const avgPpmOpp = playableOpp.length ? playableOpp.reduce((sum, f) => sum + f.conceded, 0) / playableOpp.length : null;
+  const totalPointsOpp = playableOpp.reduce((sum, f) => sum + f.conceded * minutes, 0);
   const avgPointsOpp = playableOpp.length ? totalPointsOpp / playableOpp.length : null;
 
   return {
-    fixtures, playable, minutes, avgPpm, avgPoints, totalPoints, games: playable.length,
+    fixtures: enriched, minutes, position, avgPpm, avgPoints, totalPoints, games: playable.length,
     avgPpmOpp, avgPointsOpp, totalPointsOpp,
   };
 }
@@ -115,17 +144,26 @@ function render() {
       const oppTags = computed.fixtures
         .map((f) => f.bye
           ? `<span class="pos-tag">R${f.round} BYE</span>`
-          : `<span class="pos-tag" title="R${f.round} PPM conceded matchup">R${f.round} ${f.opponent}</span>`)
+          : `<span class="pos-tag" title="R${f.round} PPM conceded vs ${computed.position}: ${formatNum(f.conceded, 3)}">R${f.round} ${f.opponent}</span>`)
+        .join("");
+      const isOverridden = positionOverride.has(p.player_id) && positionOverride.get(p.player_id) !== p.granular_position;
+      const posOptions = GRANULAR_POSITIONS
+        .map((code) => `<option value="${code}" ${code === computed.position ? "selected" : ""}>${code}</option>`)
         .join("");
       return `
       <tr>
         <td class="player-link">${fullName(p)}</td>
         <td>${p.team ?? "-"}</td>
         <td>${positions(p).map((pos) => `<span class="pos-tag">${pos}</span>`).join("")}</td>
+        <td class="num">
+          <select data-player-id="${p.player_id}" style="${isOverridden ? "border-color:var(--accent); color:var(--accent);" : ""}">
+            ${posOptions}
+          </select>
+        </td>
         <td>${oppTags}</td>
         <td class="num">${computed.games}</td>
         <td class="num"><input type="number" min="0" max="80" step="1" value="${computed.minutes.toFixed(0)}"
-              data-player-id="${p.player_id}" style="width:64px;" /></td>
+              data-minutes-player-id="${p.player_id}" style="width:64px;" /></td>
         <td class="num">${formatNum(computed.avgPpm, 3)}</td>
         <td class="num">${formatNum(computed.avgPoints, 1)}</td>
         <td class="num">${formatNum(computed.totalPoints, 0)}</td>
@@ -136,14 +174,27 @@ function render() {
     })
     .join("");
 
-  body.querySelectorAll("input[data-player-id]").forEach((input) => {
+  body.querySelectorAll("input[data-minutes-player-id]").forEach((input) => {
     input.addEventListener("change", () => {
-      const pid = Number(input.dataset.playerId);
+      const pid = Number(input.dataset.minutesPlayerId);
       const val = Number(input.value);
       if (Number.isFinite(val) && val >= 0) {
         minutesOverride.set(pid, val);
       } else {
         minutesOverride.delete(pid);
+      }
+      render();
+    });
+  });
+
+  body.querySelectorAll("select[data-player-id]").forEach((select) => {
+    select.addEventListener("change", () => {
+      const pid = Number(select.dataset.playerId);
+      const player = allPlayers.find((pl) => pl.player_id === pid);
+      if (select.value === player.granular_position) {
+        positionOverride.delete(pid);
+      } else {
+        positionOverride.set(pid, select.value);
       }
       render();
     });

@@ -81,6 +81,20 @@ def main():
     # Exact per-round granular position, when tryline resolved one.
     round_position = {(row["player_id"], row["round"]): row["position"] for row in position_rows}
 
+    # Per-player most recent granular position: the one from their most
+    # recent tryline-resolved round. This is the default position used for
+    # projections (falls back to the season mode, computed above, for
+    # players tryline never resolved a specific round for) — a recent
+    # lineup shuffle (injury, positional swap) should outweigh a season's
+    # worth of history for "what position are they projected to play next".
+    most_recent_round = {}
+    most_recent_position = {}
+    for row in position_rows:
+        pid = row["player_id"]
+        if pid not in most_recent_round or row["round"] > most_recent_round[pid]:
+            most_recent_round[pid] = row["round"]
+            most_recent_position[pid] = row["position"]
+
     coarse_position = {p["player_id"]: p["position_one"] for p in players_data["players"]}
 
     # --- Build training set (leakage-safe: own PPM only from prior rounds) ---
@@ -151,7 +165,7 @@ def main():
         if avg5_current is None:
             continue
 
-        gran = primary_position.get(pid)
+        gran = most_recent_position.get(pid) or primary_position.get(pid)
         team = player["team"]
         avg_minutes_default = player.get("avg_minutes_played") or 0
 
@@ -193,6 +207,7 @@ def main():
             "position_two": player.get("position_two"),
             "granular_position": gran,
             "own_ppm": own_ppm_full,
+            "avg5_current": avg5_current,
             "avg_minutes_default": avg_minutes_default,
             "fixtures": fixture_rows,
         })
