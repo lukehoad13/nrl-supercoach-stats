@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Projections — NRL SuperCoach Stats</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="site-header">
+  <div class="brand">SuperCoach<span>Stats</span></div>
+  <nav class="site-nav">
+    <a href="index.html">Player Browser</a>
+    <a href="compare.html">Compare</a>
+    <a href="cashcows.html">Cash Cows</a>
+    <a href="defense.html">Defense vs Position</a>
+    <a href="projections.html" class="active">Projections</a>
+    <a href="scenarios.html">Scenario Explorer</a>
+  </nav>
+</header>
+
+<main>
+  <div class="controls">
+    <label style="color:var(--muted); font-size:13px;">From round</label>
+    <select id="from-round"></select>
+    <label style="color:var(--muted); font-size:13px;">to</label>
+    <select id="to-round"></select>
+    <select id="position-filter">
+      <option value="">All positions</option>
+    </select>
+    <input type="text" id="search" placeholder="Search player or team..." />
+  </div>
+  <div class="status-line" id="status-line">Loading projections...</div>
+  <div class="status-line" id="model-line"></div>
+
+  <div class="table-wrap">
+    <table id="proj-table">
+      <thead>
+        <tr>
+          <th data-key="name">Player</th>
+          <th data-key="team">Team</th>
+          <th data-key="pos">Pos</th>
+          <th>Opponents</th>
+          <th data-key="games" class="num">Games</th>
+          <th>Minutes / game</th>
+          <th data-key="avg_ppm" class="num">Proj Avg PPM</th>
+          <th data-key="total_points" class="num">Proj Total Pts</th>
+        </tr>
+      </thead>
+      <tbody id="proj-body"></tbody>
+    </table>
+  </div>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/projections.js"></script>
+</body>
+</html>

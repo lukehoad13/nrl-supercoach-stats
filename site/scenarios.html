@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Scenario Explorer — NRL SuperCoach Stats</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<header class="site-header">
+  <div class="brand">SuperCoach<span>Stats</span></div>
+  <nav class="site-nav">
+    <a href="index.html">Player Browser</a>
+    <a href="compare.html">Compare</a>
+    <a href="cashcows.html">Cash Cows</a>
+    <a href="defense.html">Defense vs Position</a>
+    <a href="projections.html">Projections</a>
+    <a href="scenarios.html" class="active">Scenario Explorer</a>
+  </nav>
+</header>
+
+<main>
+  <div class="controls autocomplete">
+    <input type="text" id="player-search" placeholder="Search for a player..." autocomplete="off" />
+    <div id="player-autocomplete" class="autocomplete-list" hidden></div>
+  </div>
+  <div id="selected-player-line" class="status-line">No player selected.</div>
+
+  <div class="controls">
+    <label style="color:var(--muted); font-size:13px;">Min minutes played</label>
+    <input type="number" id="min-minutes" value="0" min="0" max="80" style="width:70px;" />
+
+    <label style="color:var(--muted); font-size:13px; margin-left:10px;">Split by</label>
+    <select id="split-mode">
+      <option value="none">None (just the minutes filter)</option>
+      <option value="position">Position played</option>
+      <option value="teammate">Teammate in/out</option>
+    </select>
+  </div>
+
+  <div class="controls autocomplete" id="teammate-controls" hidden>
+    <input type="text" id="teammate-search" placeholder="Search for a teammate..." autocomplete="off" />
+    <div id="teammate-autocomplete" class="autocomplete-list" hidden></div>
+    <select id="teammate-position">
+      <option value="">Any position</option>
+    </select>
+    <span id="teammate-selected-line" class="status-line" style="margin:0;"></span>
+  </div>
+
+  <div class="status-line" id="status-line">Pick a player above to begin.</div>
+
+  <div style="font-weight:700; margin:16px 0 10px;">Summary</div>
+  <div class="table-wrap">
+    <table id="summary-table">
+      <thead><tr id="summary-head"></tr></thead>
+      <tbody id="summary-body"></tbody>
+    </table>
+  </div>
+
+  <div style="font-weight:700; margin:24px 0 10px;">Full Stat Breakdown (avg per game in bucket)</div>
+  <div class="table-wrap">
+    <table id="breakdown-table">
+      <thead><tr id="breakdown-head"></tr></thead>
+      <tbody id="breakdown-body"></tbody>
+    </table>
+  </div>
+</main>
+
+<script src="js/common.js"></script>
+<script src="js/scenarios.js"></script>
+</body>
+</html>

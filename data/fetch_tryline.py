@@ -27,20 +27,14 @@ from pathlib import Path
 
 import requests
 
+from teams import TRYLINE_ID_TO_TEAM
+
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                   "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 }
 
 SITEMAP_URL = "https://tryline.com.au/sitemap.xml"
-
-# SuperCoach team abbreviation -> tryline.com.au team_id
-TEAM_MAP = {
-    "BRO": 8, "BUL": 7, "CBR": 15, "DOL": 17, "GCT": 14, "MEL": 6, "MNL": 2,
-    "NEW": 12, "NQC": 5, "NZL": 9, "PAR": 10, "PTH": 4, "SHA": 16, "STG": 11,
-    "STH": 3, "SYD": 1, "WST": 13,
-}
-TRYLINE_ID_TO_TEAM = {v: k for k, v in TEAM_MAP.items()}
 
 # Position codes tryline can resolve to a specific on-field slot. Anything
 # else (INT / RES / REM) means "on the bench, no specific position known".

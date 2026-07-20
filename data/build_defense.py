@@ -1,7 +1,12 @@
 """
 Joins Tryline's granular per-match positions with SuperCoach's per-round
-points/minutes to compute, for every team, the average SuperCoach points
-per minute conceded to each granular position.
+points/minutes. Produces two things from that one join:
+
+1. For every team, the average SuperCoach points per minute conceded to
+   each granular position (defense_by_position.json).
+2. The granular position each SuperCoach player_id played in each round,
+   for reuse by the Compare game log and Scenario Explorer
+   (player_round_positions.json).
 
 Usage:
     python build_defense.py
@@ -12,6 +17,7 @@ Reads (relative to this script):
 
 Writes:
     ../site/data/defense_by_position.json
+    ../site/data/player_round_positions.json
 """
 import json
 import re
@@ -44,6 +50,7 @@ def main():
     matched = 0
     unmatched = []
     conceded = defaultdict(lambda: {"points": 0.0, "minutes": 0.0, "records": 0})
+    player_positions = []
 
     for t_row in tryline["rows"]:
         key = (t_row["team"], t_row["round"], normalize_name(t_row["last_name"]))
@@ -61,13 +68,19 @@ def main():
             continue
 
         sc_row = candidates[0]
+        matched += 1
+        player_positions.append({
+            "player_id": sc_row["player_id"],
+            "round": t_row["round"],
+            "position": t_row["position"],
+        })
+
         opp_team = sc_row.get("opp_team")
         minutes = sc_row.get("minutes_played") or 0
         points = sc_row.get("points") or 0
         if not opp_team or minutes <= 0:
             continue
 
-        matched += 1
         bucket = conceded[(opp_team, t_row["position"])]
         bucket["points"] += points
         bucket["minutes"] += minutes
@@ -102,6 +115,11 @@ def main():
         }, f)
 
     print(f"Wrote {len(table)} team/position rows to {OUT_DIR / 'defense_by_position.json'}")
+
+    with open(OUT_DIR / "player_round_positions.json", "w") as f:
+        json.dump({"current_round": tryline["current_round"], "rows": player_positions}, f)
+
+    print(f"Wrote {len(player_positions)} player/round positions to {OUT_DIR / 'player_round_positions.json'}")
 
 
 if __name__ == "__main__":

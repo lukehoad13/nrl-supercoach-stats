@@ -18,7 +18,9 @@ const COMPARE_ROWS = [
 
 let allPlayers = [];
 let allRounds = [];
+let positionRowMap = new Map();
 let selectedIds = [];
+let openLogIds = new Set();
 let chart = null;
 
 const searchInput = document.getElementById("player-search");
@@ -31,13 +33,18 @@ init();
 
 async function init() {
   try {
-    const [playersData, roundsData] = await Promise.all([loadPlayers(), loadRounds()]);
+    const [playersData, roundsData, posMap] = await Promise.all([
+      loadPlayers(), loadRounds(), loadPlayerRoundPositions(),
+    ]);
     allPlayers = playersData.players;
     allRounds = roundsData;
+    positionRowMap = posMap;
     statusLine.textContent = `${allPlayers.length} players available — up to round ${playersData.current_round}`;
     renderChips();
     renderTable();
+    renderBreakdown();
     renderChart();
+    renderGameLogs();
   } catch (err) {
     statusLine.textContent = `Error loading data: ${err.message}`;
   }
@@ -76,14 +83,19 @@ function addPlayer(id) {
   selectedIds.push(id);
   renderChips();
   renderTable();
+  renderBreakdown();
   renderChart();
+  renderGameLogs();
 }
 
 function removePlayer(id) {
   selectedIds = selectedIds.filter((x) => x !== id);
+  openLogIds.delete(id);
   renderChips();
   renderTable();
+  renderBreakdown();
   renderChart();
+  renderGameLogs();
 }
 
 function renderChips() {
@@ -91,12 +103,97 @@ function renderChips() {
     .map((id, i) => {
       const p = allPlayers.find((pl) => pl.player_id === id);
       if (!p) return "";
-      return `<span class="chip"><span style="width:8px;height:8px;border-radius:50%;background:${CHART_COLORS[i]};display:inline-block;"></span>${fullName(p)}<button data-id="${id}">×</button></span>`;
+      const logOn = openLogIds.has(id);
+      return `<span class="chip"><span style="width:8px;height:8px;border-radius:50%;background:${CHART_COLORS[i]};display:inline-block;"></span>${fullName(p)}<button class="log-toggle" data-id="${id}" style="color:${logOn ? "var(--accent)" : "var(--muted)"}; font-size:11px; padding:0 4px;">LOG</button><button data-id="${id}">×</button></span>`;
     })
     .join("");
-  chipsEl.querySelectorAll("button").forEach((btn) => {
+  chipsEl.querySelectorAll("button:not(.log-toggle)").forEach((btn) => {
     btn.addEventListener("click", () => removePlayer(Number(btn.dataset.id)));
   });
+  chipsEl.querySelectorAll("button.log-toggle").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.id);
+      if (openLogIds.has(id)) openLogIds.delete(id);
+      else openLogIds.add(id);
+      renderChips();
+      renderGameLogs();
+    });
+  });
+}
+
+function computeRawAverages(playerId) {
+  const games = allRounds.filter((r) => r.player_id === playerId && (r.minutes_played || 0) > 0);
+  const avgs = {};
+  RAW_STAT_ROWS.forEach(({ key }) => {
+    avgs[key] = games.length ? games.reduce((sum, g) => sum + (g[key] || 0), 0) / games.length : null;
+  });
+  return avgs;
+}
+
+function renderBreakdown() {
+  const head = document.getElementById("breakdown-head");
+  const body = document.getElementById("breakdown-body");
+
+  if (selectedIds.length === 0) {
+    head.innerHTML = "";
+    body.innerHTML = "";
+    return;
+  }
+
+  const selectedPlayers = selectedIds.map((id) => allPlayers.find((p) => p.player_id === id));
+  head.innerHTML = `<th>Stat</th>` + selectedPlayers.map((p) => `<th>${fullName(p)}</th>`).join("");
+
+  const perPlayerAvgs = selectedIds.map((id) => computeRawAverages(id));
+  body.innerHTML = RAW_STAT_ROWS.map((row) => {
+    const cells = perPlayerAvgs.map((avgs) => `<td class="num">${formatNum(avgs[row.key], 2)}</td>`).join("");
+    return `<tr><td>${row.label}</td>${cells}</tr>`;
+  }).join("");
+}
+
+function renderGameLogs() {
+  const container = document.getElementById("game-logs");
+  const columns = [
+    { key: "round", label: "Rd" },
+    { key: "opp_team", label: "Opp" },
+    { key: "granular_position", label: "Pos" },
+    { key: "minutes_played", label: "Mins" },
+    { key: "points", label: "Points" },
+    { key: "price", label: "Price", fmt: formatMoney },
+    ...RAW_STAT_ROWS,
+  ];
+
+  container.innerHTML = selectedIds
+    .filter((id) => openLogIds.has(id))
+    .map((id) => {
+      const p = allPlayers.find((pl) => pl.player_id === id);
+      const games = allRounds
+        .filter((r) => r.player_id === id)
+        .slice()
+        .sort((a, b) => a.round - b.round)
+        .map((r) => ({ ...r, granular_position: positionRowMap.get(`${id}-${r.round}`) ?? "-" }));
+
+      const head = columns.map((c) => `<th class="num">${c.label}</th>`).join("");
+      const rows = games
+        .map((g) => {
+          const cells = columns
+            .map((c) => {
+              let val = g[c.key];
+              if (c.fmt) val = c.fmt(val);
+              else if (c.key !== "opp_team" && c.key !== "granular_position" && typeof val === "number") val = formatNum(val, 0);
+              return `<td class="num">${val ?? "-"}</td>`;
+            })
+            .join("");
+          return `<tr>${cells}</tr>`;
+        })
+        .join("");
+
+      return `
+        <div style="font-weight:700; margin:20px 0 10px;">${fullName(p)} — full game log</div>
+        <div class="table-wrap">
+          <table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
+        </div>`;
+    })
+    .join("");
 }
 
 function renderTable() {

@@ -61,6 +61,10 @@ main {
   padding: 24px;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .controls {
   display: flex;
   gap: 12px;
