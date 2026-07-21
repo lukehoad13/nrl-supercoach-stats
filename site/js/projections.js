@@ -123,6 +123,7 @@ function sortRows(rows) {
       let av, bv;
       if (sortKey === "name") { av = fullName(a.p).toLowerCase(); bv = fullName(b.p).toLowerCase(); }
       else if (sortKey === "team") { av = a.p.team || ""; bv = b.p.team || ""; }
+      else if (sortKey === "price") { av = a.p.price ?? -1; bv = b.p.price ?? -1; }
       else if (sortKey === "pos") { av = positions(a.p).join(","); bv = positions(b.p).join(","); }
       else if (sortKey === "games") { av = a.computed.games; bv = b.computed.games; }
       else if (sortKey === "avg_ppm") { av = a.computed.avgPpm ?? -1; bv = b.computed.avgPpm ?? -1; }
@@ -154,6 +155,7 @@ function render() {
       <tr>
         <td class="player-link">${fullName(p)}</td>
         <td>${p.team ?? "-"}</td>
+        <td class="num">${formatMoney(p.price)}</td>
         <td>${positions(p).map((pos) => `<span class="pos-tag">${pos}</span>`).join("")}</td>
         <td class="num">
           <select data-player-id="${p.player_id}" style="${isOverridden ? "border-color:var(--accent); color:var(--accent);" : ""}">

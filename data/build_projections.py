@@ -203,6 +203,7 @@ def main():
             "first_name": player["first_name"],
             "last_name": player["last_name"],
             "team": team,
+            "price": player.get("price"),
             "position_one": player.get("position_one"),
             "position_two": player.get("position_two"),
             "granular_position": gran,
