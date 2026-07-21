@@ -131,7 +131,15 @@ function gamesForPlayer(pid) {
 
 function filteredGames(pid) {
   const minMinutes = Number(minMinutesInput.value) || 0;
-  return gamesForPlayer(pid).filter((g) => (g.minutes_played || 0) >= minMinutes);
+  return gamesForPlayer(pid).filter((g) => {
+    const minutes = g.minutes_played || 0;
+    const points = g.points || 0;
+    // Always drop true non-plays (byes, unused bench weeks) regardless of
+    // the minutes threshold below -- a 0-minute/0-point row isn't "a game
+    // played under 1 minute", it's not a game at all.
+    if (minutes === 0 && points === 0) return false;
+    return minutes >= minMinutes;
+  });
 }
 
 function computeBucketStats(games) {
